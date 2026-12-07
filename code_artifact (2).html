@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小朋友鍵盤與複製貼上小遊戲 | 15 題闖關大挑戰</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    animation: {
+                        'pop': 'pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                        'shake': 'shake 0.4s ease-in-out',
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { transform: 'scale(0.92)' },
+                            '50%': { transform: 'scale(1.06)' },
+                            '100%': { transform: 'scale(1)' },
+                        },
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '20%, 60%': { transform: 'translateX(-6px)' },
+                            '40%, 80%': { transform: 'translateX(6px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 自訂機械鍵盤按鍵 3D 按壓質感 */
+        .keycap {
+            transition: all 0.08s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 #cbd5e1, 0 6px 10px rgba(15, 23, 42, 0.08);
+        }
+        .keycap.active, .keycap:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #94a3b8, 0 2px 4px rgba(15, 23, 42, 0.1);
+        }
+        .keycap-highlight {
+            border-color: #f59e0b !important;
+            background-color: #fef3c7 !important;
+            color: #b45309 !important;
+        }
+        .keycap.active.keycap-highlight {
+            background-color: #f59e0b !important;
+            color: #ffffff !important;
+            box-shadow: 0 1px 0 #92400e;
+        }
+
+        body {
+            overflow-x: hidden;
+            user-select: none;
+        }
+        
+        /* 允許編輯框與來源框內選取文字 */
+        #source-text-box, #target-input, #basic-editor {
+            user-select: text;
+        }
+
+        /* 選取與成功發光效果 */
+        .glow-success {
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.35), 0 10px 25px -5px rgba(16, 185, 129, 0.2);
+            border-color: #10b981 !important;
+        }
+        .glow-selected {
+            box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.35), 0 10px 25px -5px rgba(14, 165, 233, 0.2);
+            border-color: #0ea5e9 !important;
+        }
+    </style>
+</head>
+<body class="bg-amber-50/70 text-slate-800 min-h-screen flex flex-col justify-between antialiased selection:bg-sky-400 selection:text-white">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b-2 border-amber-200/80 px-4 sm:px-6 py-3 shadow-xs z-10">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- 左側：文書快速存取「復原」按鈕 + 品牌標題 -->
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <button id="btn-undo-step" onclick="undoLastStep()" disabled class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 font-bold transition-all flex items-center gap-1.5 cursor-not-allowed opacity-60 text-xs sm:text-sm" title="返回上一步（也可按快捷鍵復原）">
+                    <span>↩️ 復原</span>
+                    <kbd class="text-[11px] font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200 text-slate-500 hidden xs:inline-block"><span class="mod-text">Ctrl</span>+Z</kbd>
+                </button>
+                <div class="w-10 h-10 rounded-2xl bg-sky-500 text-white hidden sm:flex items-center justify-center shadow-md shadow-sky-200 text-xl">
+                    ⌨️
+                </div>
+                <div>
+                    <h1 class="font-black text-base sm:text-xl tracking-tight text-slate-900 leading-tight">小朋友鍵盤與複製貼上小遊戲</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">輕鬆 15 題無計時闖關 • 學會電腦小幫手快捷鍵！</p>
+                </div>
+            </div>
+
+            <!-- 右側控制項：OS 切換與音效開關 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- 作業系統切換器 -->
+                <div class="bg-amber-100/70 p-1 rounded-xl border border-amber-200 flex items-center text-xs font-bold" role="group" aria-label="切換作業系統">
+                    <button id="btn-os-win" onclick="setOS('win')" class="px-2.5 py-1.5 rounded-lg transition-all flex items-center gap-1 cursor-pointer">
+                        <span>🪟 Windows</span>
+                    </button>
+                    <button id="btn-os-mac" onclick="setOS('mac')" class="px-2.5 py-1.5 rounded-lg transition-all flex items-center gap-1 cursor-pointer">
+                        <span>🍎 Mac 電腦</span>
+                    </button>
+                </div>
+
+                <!-- 音效開關 -->
+                <button id="btn-sound" onclick="toggleSound()" class="p-2 rounded-xl bg-amber-100/70 hover:bg-amber-200/70 border border-amber-200 text-slate-700 transition-colors cursor-pointer" title="切換音效">
+                    <svg id="icon-sound-on" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <svg id="icon-sound-off" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主遊戲區 -->
+    <main class="flex-1 flex flex-col items-center justify-center px-4 py-4 sm:py-6">
+        <div class="w-full max-w-4xl space-y-4">
+
+            <!-- 頂部闖關進度儀表板 (HUD) -->
+            <div class="bg-white rounded-3xl p-4 border-2 border-sky-100 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="px-3.5 py-1.5 rounded-2xl bg-sky-100 text-sky-800 font-black text-sm sm:text-base flex items-center gap-1.5">
+                            <span>🌟 關卡進度：</span>
+                            <span id="hud-progress-text" class="font-mono text-base sm:text-lg font-black">第 1 / 15 題</span>
+                        </div>
+                        <span id="hud-type-badge" class="px-3 py-1 rounded-xl text-xs sm:text-sm font-bold bg-amber-100 text-amber-800">
+                            📝 文字複製貼上
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-bold text-slate-600">
+                        <span class="bg-sky-50 px-2.5 py-1 rounded-lg">文字：<strong id="hud-text-done" class="text-sky-600 font-mono">0</strong>/7</span>
+                        <span class="bg-emerald-50 px-2.5 py-1 rounded-lg">圖片：<strong id="hud-img-done" class="text-emerald-600 font-mono">0</strong>/4</span>
+                        <span class="bg-amber-50 px-2.5 py-1 rounded-lg">按鍵：<strong id="hud-basic-done" class="text-amber-600 font-mono">0</strong>/4</span>
+                    </div>
+                </div>
+                <!-- 15 顆星星進度指示 -->
+                <div id="hud-stars-row" class="flex items-center justify-between gap-0.5 pt-0.5" aria-label="15 題星星進度"></div>
+                <!-- 15 題總進度條 -->
+                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 遊戲主舞台卡片 -->
+            <div class="bg-white rounded-3xl border-2 border-amber-200/80 shadow-xl shadow-amber-900/5 p-5 sm:p-7 relative overflow-hidden">
+                
+                <!-- 動態 Toast 提示條 (取代 alert) -->
+                <div id="toast-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full text-xs sm:text-sm font-bold shadow-lg transition-all flex items-center gap-1.5 whitespace-nowrap">
+                    <span id="toast-icon">💡</span>
+                    <span id="toast-text">提示訊息</span>
+                </div>
+
+                <!-- 三步驟引導燈號列（僅複製貼上題型顯示） -->
+                <div id="copypaste-steps-bar" class="grid grid-cols-3 gap-2 pb-4 border-b-2 border-slate-100 text-center">
+                    <div id="step-pill-1" class="px-2 py-2.5 rounded-2xl bg-sky-500 text-white text-xs sm:text-sm font-bold transition-all">
+                        第 1 步：把目標塗藍藍
+                    </div>
+                    <div id="step-pill-2" class="px-2 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-400 text-xs sm:text-sm font-bold transition-all">
+                        第 2 步：按 <span class="mod-text">Ctrl</span> + C 複製
+                    </div>
+                    <div id="step-pill-3" class="px-2 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-400 text-xs sm:text-sm font-bold transition-all">
+                        第 3 步：點右邊按 <span class="mod-text">Ctrl</span> + V 貼上
+                    </div>
+                </div>
+
+                <!-- 基礎按鍵題型頂部徽章列（僅基礎按鍵題顯示） -->
+                <div id="basic-steps-bar" class="hidden pb-4 border-b-2 border-slate-100 flex items-center justify-between">
+                    <span id="basic-skill-tag" class="px-3.5 py-1.5 rounded-2xl bg-amber-100 border border-amber-300 text-amber-800 text-xs sm:text-sm font-black">
+                        ⌨️ 鍵盤小幫手練習
+                    </span>
+                    <span class="text-xs font-bold text-emerald-600">完成動作就會自動過關喔！</span>
+                </div>
+
+                <!-- 題目任務指令橫幅 -->
+                <div class="mt-4 bg-amber-50/90 border-2 border-amber-200/80 rounded-2xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div id="mission-instruction" class="text-base sm:text-lg font-black text-slate-800 leading-snug">
+                        用滑鼠拖曳把字塗藍藍，再按 Ctrl + C 複製！
+                    </div>
+                    <span id="clipboard-status" class="self-start sm:self-auto text-xs font-bold px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-slate-500 transition-colors">
+                        小書包：還沒裝東西
+                    </span>
+                </div>
+
+                <!-- ==================== 舞台區塊 A：複製貼上雙欄操作區 (8 題) ==================== -->
+                <div id="stage-copypaste" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 my-5 items-stretch">
+                    
+                    <!-- 左側：來源區 -->
+                    <div class="flex flex-col">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs sm:text-sm font-black text-sky-700 flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                                <span id="source-title">左邊題目區</span>
+                            </span>
+                            <span id="copy-badge" class="hidden bg-emerald-500 text-white text-xs font-bold px-2.5 py-0.5 rounded-lg shadow-xs animate-pop">
+                                ✓ 複製成功囉！
+                            </span>
+                        </div>
+
+                        <!-- 來源模式 1：文字選取容器 -->
+                        <div id="source-text-wrapper" class="flex-1 flex flex-col">
+                            <div 
+                                id="source-text-box" 
+                                tabindex="0"
+                                class="w-full flex-1 min-h-[160px] p-5 rounded-3xl bg-sky-50/50 border-2 border-sky-200 text-lg sm:text-xl leading-relaxed text-slate-800 focus:outline-none focus:border-sky-400 focus:bg-white transition-all cursor-text flex items-center"
+                            ></div>
+                        </div>
+
+                        <!-- 來源模式 2：SVG 圖片選取容器 -->
+                        <div id="source-image-wrapper" class="hidden flex-1 flex flex-col">
+                            <div 
+                                id="source-image-box" 
+                                tabindex="0"
+                                role="button"
+                                aria-label="點一下選取這張可愛圖片並按複製快捷鍵"
+                                class="w-full flex-1 min-h-[160px] p-3.5 rounded-3xl bg-sky-50/50 border-2 border-sky-200 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-sky-400 focus:outline-none transition-all relative"
+                            >
+                                <div id="source-svg-container" class="w-48 h-32 rounded-2xl shadow-sm overflow-hidden bg-white flex items-center justify-center pointer-events-none"></div>
+                                <div id="image-caption" class="text-xs sm:text-sm font-bold text-slate-600">點一下圖片選取，再按 Ctrl + C 複製！</div>
+                                <span id="image-selected-tag" class="hidden absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-lg bg-sky-500 text-white text-xs font-bold shadow-xs">
+                                    ✓ 已選取圖片
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右側：目標貼上區 -->
+                    <div class="flex flex-col">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs sm:text-sm font-black text-emerald-700 flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                <span>右邊貼上區</span>
+                            </span>
+                            <span id="target-hint-tag" class="text-xs font-bold text-sky-600">
+                                先複製左邊再來貼上
+                            </span>
+                        </div>
+
+                        <!-- 目標模式 1：文字貼上框 -->
+                        <div id="target-text-wrapper" class="flex-1 flex flex-col">
+                            <textarea 
+                                id="target-input" 
+                                rows="4"
+                                autocomplete="off"
+                                spellcheck="false"
+                                placeholder="先在左邊複製，再點一下這裡按貼上快捷鍵喔！"
+                                class="w-full flex-1 min-h-[160px] p-5 rounded-3xl bg-white border-2 border-emerald-200 font-sans text-lg sm:text-xl font-bold text-slate-800 placeholder:text-slate-300 placeholder:font-normal focus:outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition-all resize-none"
+                            ></textarea>
+                        </div>
+
+                        <!-- 目標模式 2：圖片貼上接收區 -->
+                        <div id="target-image-wrapper" class="hidden flex-1 flex flex-col">
+                            <div 
+                                id="target-image-box" 
+                                tabindex="0"
+                                role="button"
+                                aria-label="點一下右邊框框並按貼上快捷鍵"
+                                class="w-full flex-1 min-h-[160px] p-3.5 rounded-3xl bg-emerald-50/30 border-2 border-dashed border-emerald-300 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-emerald-500 focus:outline-none focus:border-solid focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 transition-all"
+                            >
+                                <div id="target-image-placeholder" class="text-center space-y-1.5 pointer-events-none">
+                                    <div class="text-3xl">🖼️</div>
+                                    <div class="text-xs sm:text-sm font-bold text-slate-600">點一下這裡，再按 <span class="mod-text font-mono text-emerald-600">Ctrl</span> + V 把圖片貼出來！</div>
+                                </div>
+                                <div id="target-pasted-svg" class="hidden w-48 h-32 rounded-2xl shadow-sm overflow-hidden bg-white flex items-center justify-center pointer-events-none animate-pop"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== 舞台區塊 B：基礎鍵盤操作單欄舞台 (4 題) ==================== -->
+                <div id="stage-basic" class="hidden my-5">
+                    
+                    <!-- B1：Enter 換行 & Backspace 刪除 共用文字編輯區 -->
+                    <div id="basic-text-stage" class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span id="basic-editor-label" class="text-xs sm:text-sm font-black text-slate-600 flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                <span>打字小黑板（閃爍的直線已經幫你放好位置囉！）</span>
+                            </span>
+                            <span id="basic-editor-hint" class="text-xs sm:text-sm font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-xl">
+                                提示訊息
+                            </span>
+                        </div>
+                        <textarea 
+                            id="basic-editor" 
+                            rows="3"
+                            autocomplete="off"
+                            spellcheck="false"
+                            class="w-full p-5 rounded-3xl bg-white border-2 border-sky-300 font-sans text-xl sm:text-2xl font-bold text-slate-800 focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 transition-all resize-none leading-relaxed"
+                        ></textarea>
+                    </div>
+
+                    <!-- B2：Shift 大寫輸入練習區 -->
+                    <div id="basic-shift-stage" class="hidden space-y-4">
+                        <div class="bg-sky-50 border-2 border-sky-200 rounded-3xl p-4 text-center space-y-1">
+                            <div class="text-xs sm:text-sm font-bold text-sky-600">請按住 Shift 鍵不放，輸入下面大寫的「小貓咪」英文：</div>
+                            <div id="shift-target-word" class="font-mono text-4xl sm:text-5xl font-black tracking-[0.25em] text-sky-700 select-none">
+                                CAT
+                            </div>
+                        </div>
+                        <div class="max-w-md mx-auto">
+                            <input 
+                                id="shift-input" 
+                                type="text" 
+                                autocomplete="off"
+                                spellcheck="false"
+                                placeholder="按住 Shift 鍵輸入大寫英文..."
+                                class="w-full px-4 py-4 rounded-3xl bg-white border-2 border-amber-300 font-mono text-center text-2xl sm:text-3xl font-black tracking-widest text-slate-800 focus:outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 transition-all"
+                            />
+                        </div>
+                    </div>
+
+                    <!-- B3：Ctrl + Space 中英文輸入法模擬切換區 -->
+                    <div id="basic-ime-stage" class="hidden py-2">
+                        <div class="max-w-lg mx-auto bg-sky-50/70 border-2 border-sky-200 rounded-3xl p-5 sm:p-6 flex flex-col items-center gap-4 text-center">
+                            <div class="text-xs sm:text-sm font-black text-sky-700">電腦右下角「中 / 英切換」小牌子</div>
+                            
+                            <!-- 模擬狀態列指示燈 -->
+                            <div class="flex items-center gap-3 sm:gap-4 bg-white px-5 py-4 rounded-2xl border-2 border-slate-200 shadow-xs">
+                                <div id="ime-badge-en" class="px-4 py-2.5 rounded-xl bg-sky-500 text-white font-black text-base sm:text-lg shadow-sm transition-all flex items-center gap-2">
+                                    <span class="font-mono bg-white/25 px-2 py-0.5 rounded text-sm">英</span>
+                                    <span>英文模式</span>
+                                </div>
+                                <span class="text-xl text-slate-400 font-black">➔</span>
+                                <div id="ime-badge-zh" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-400 font-black text-base sm:text-lg transition-all flex items-center gap-2">
+                                    <span class="font-mono bg-slate-200/80 px-2 py-0.5 rounded text-sm">中</span>
+                                    <span>中文模式</span>
+                                </div>
+                            </div>
+
+                            <p class="text-sm sm:text-base text-slate-700 font-bold">
+                                請同時按住 <kbd class="px-2.5 py-1 bg-white border-2 border-amber-300 rounded-xl font-mono font-black text-amber-700 shadow-xs">Ctrl</kbd> + <kbd class="px-2.5 py-1 bg-white border-2 border-amber-300 rounded-xl font-mono font-black text-amber-700 shadow-xs">Space 空白鍵</kbd> 變成中文模式！
+                            </p>
+
+                            <!-- Chromebook / 系統層級輸入法自動偵測輔助框 -->
+                            <div class="w-full max-w-sm pt-1 space-y-2">
+                                <input 
+                                    id="ime-detector-input"
+                                    type="text"
+                                    autocomplete="off"
+                                    placeholder="若使用 Chromebook 切換後，可在此隨便打一個注音或字測試"
+                                    class="w-full px-3 py-2 rounded-xl bg-white/90 border border-sky-200 text-center text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-sky-400"
+                                />
+                                <p class="text-[11px] text-slate-500">
+                                    💡 Chromebook 小提醒：按下 Ctrl + Space 看到螢幕右下角變成「注」或「中」後，在上方格子隨便打一個鍵就能過關喔！
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== 動態虛擬機械鍵盤指示燈 ==================== -->
+                <div class="bg-amber-50/60 rounded-3xl p-4 border-2 border-amber-200/70 flex flex-col items-center justify-center gap-2.5">
+                    <div class="text-xs font-bold text-amber-800/70 tracking-wide">
+                        ✨ 魔法小鍵盤提示（按下你的鍵盤，下面發亮的按鍵會跟著動喔！）
+                    </div>
+
+                    <!-- 鍵盤模式 1：複製貼上按鍵組 (Ctrl/Cmd, C, V) -->
+                    <div id="kb-group-copypaste" class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                        <div id="key-mod" class="keycap px-5 py-3 rounded-2xl bg-white border-2 border-slate-300 font-mono font-black text-base sm:text-lg text-slate-700 min-w-[96px] text-center">
+                            Ctrl
+                        </div>
+                        <span class="text-slate-400 font-black text-lg">+</span>
+                        <div id="key-c" class="keycap w-16 sm:w-20 py-3 rounded-2xl bg-white border-2 border-slate-300 font-mono font-black text-base sm:text-lg text-slate-700 text-center">
+                            C
+                            <span class="block text-[11px] font-sans font-bold text-slate-400 leading-none mt-1">複製</span>
+                        </div>
+                        <div id="key-v" class="keycap w-16 sm:w-20 py-3 rounded-2xl bg-white border-2 border-slate-300 font-mono font-black text-base sm:text-lg text-slate-700 text-center">
+                            V
+                            <span class="block text-[11px] font-sans font-bold text-slate-400 leading-none mt-1">貼上</span>
+                        </div>
+                    </div>
+
+                    <!-- 鍵盤模式 2：Enter 換行按鍵 -->
+                    <div id="kb-group-enter" class="hidden flex items-center justify-center">
+                        <div id="key-enter" class="keycap keycap-highlight px-9 py-3 rounded-2xl bg-white border-2 border-slate-300 font-mono font-black text-base sm:text-lg text-slate-700 text-center">
+                            Enter ↵
+                            <span class="block text-xs font-sans font-bold opacity-85 leading-none mt-1">換下一行</span>
+                        </div>
+                    </div>
+
+                    <!-- 鍵盤模式 3：Backspace 刪除按鍵 -->
+                    <div id="kb-group-backspace" class="hidden flex items-center justify-center">
+                        <div id="key-backspace" class="keycap keycap-highlight px-8 py-3 rounded-2xl bg-white border-2 border-slate-300 font-mono font-black text-base sm:text-lg text-slate-700 text-center">
+                            Backspace ⌫
+                            <span class="block text-xs font-sans font-bold opacity-85 leading-none mt-1">往左刪除</span>
+                        </div>
+                    </div>
+
+                    <!-- 鍵盤模式 4：Shift 大寫按鍵組 -->
+                    <div id="kb-group-shift" class="hidden flex items-center justify-center gap-3">
+                        <div id="key-shift" class="keycap keycap-highlight px-7 py-3 rounded-2xl bg-white border-2 border-slate-300 font-mono font-black text-base sm:text-lg text-slate-700 text-center">
+                            Shift ⇧
+                            <span class="block text-xs font-sans font-bold opacity-85 leading-none mt-1">按住不放</span>
+                        </div>
+                        <span class="text-slate-400 font-black text-lg">+</span>
+                        <div id="key-alpha" class="keycap px-6 py-3 rounded-2xl bg-white border-2 border-slate-300 font-mono font-black text-base sm:text-lg text-slate-700 text-center">
+                            C A T
+                            <span class="block text-xs font-sans font-bold text-slate-400 leading-none mt-1">英文字母</span>
+                        </div>
+                    </div>
+
+                    <!-- 鍵盤模式 5：Ctrl + Space 中英文切換按鍵組 -->
+                    <div id="kb-group-ime" class="hidden flex items-center justify-center gap-3">
+                        <div id="key-ctrl-ime" class="keycap keycap-highlight px-6 py-3 rounded-2xl bg-white border-2 border-slate-300 font-mono font-black text-base sm:text-lg text-slate-700 text-center">
+                            Ctrl
+                            <span class="block text-xs font-sans font-bold opacity-85 leading-none mt-1">控制鍵</span>
+                        </div>
+                        <span class="text-slate-400 font-black text-lg">+</span>
+                        <div id="key-space" class="keycap keycap-highlight px-10 py-3 rounded-2xl bg-white border-2 border-slate-300 font-mono font-black text-base sm:text-lg text-slate-700 text-center">
+                            Space 空白鍵
+                            <span class="block text-xs font-sans font-bold opacity-85 leading-none mt-1">切換中英文</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== 遊戲開始說明遮罩層 ==================== -->
+                <div id="start-overlay" class="absolute inset-0 bg-white/95 backdrop-blur-xs z-30 flex flex-col items-center justify-center p-5 sm:p-8 text-center">
+                    <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs sm:text-sm font-black mb-2.5">
+                        <span>🎈 不限時間 • 破關就有神秘小遊戲禮物！</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">小朋友鍵盤與複製貼上大挑戰（15 題）</h2>
+                    <p class="text-xs sm:text-sm text-slate-600 max-w-lg mb-5 leading-relaxed">
+                        目前偵測到你使用的是 <strong id="detected-os-label" class="text-sky-600">Windows 電腦</strong>。
+                        總共有 15 個小任務，只要全部完成就會解鎖好玩的獎勵小遊戲喔！
+                    </p>
+
+                    <!-- 五大練習技能卡片網格 -->
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 w-full max-w-2xl mb-6 text-left">
+                        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3">
+                            <div class="text-xl mb-1">📝</div>
+                            <div class="text-xs sm:text-sm font-black text-slate-800">文字複製貼上</div>
+                            <div class="text-[11px] text-slate-500">把字塗藍藍再複製</div>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                            <div class="text-xl mb-1">🐱</div>
+                            <div class="text-xs sm:text-sm font-black text-slate-800">圖片複製貼上</div>
+                            <div class="text-[11px] text-slate-500">點選可愛插畫複製</div>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3">
+                            <div class="text-xl mb-1">↵</div>
+                            <div class="text-xs sm:text-sm font-black text-slate-800">Enter 換行</div>
+                            <div class="text-[11px] text-slate-500">把句子分成兩行</div>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3">
+                            <div class="text-xl mb-1">⌫</div>
+                            <div class="text-xs sm:text-sm font-black text-slate-800">Backspace 刪除</div>
+                            <div class="text-[11px] text-slate-500">把多餘的字擦掉</div>
+                        </div>
+                        <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3 col-span-2 sm:col-span-1">
+                            <div class="text-xl mb-1">⇧🌐</div>
+                            <div class="text-xs sm:text-sm font-black text-slate-800">大寫與中英切換</div>
+                            <div class="text-[11px] text-slate-500">Shift & Ctrl+Space</div>
+                        </div>
+                    </div>
+
+                    <button onclick="startGame()" class="px-9 py-4 rounded-2xl bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-black text-lg sm:text-xl shadow-lg shadow-sky-500/30 transition-all flex items-center gap-2 cursor-pointer">
+                        <span>🚀 開始 15 題闖關！</span>
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 12 題通關獎勵 Modal -->
+    <div id="result-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-4 border-amber-300 text-center animate-pop">
+            <div class="w-20 h-20 rounded-3xl bg-amber-100 text-amber-500 flex items-center justify-center mx-auto mb-3 text-5xl shadow-inner">
+                🏆
+            </div>
+            <div class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs sm:text-sm font-black mb-1.5">
+                🎉 15 顆星星全部收集完成！
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">太棒了！15 題全部闖關成功！</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mb-5">
+                你已經學會複製貼上和超實用的鍵盤快捷鍵囉！這是送給你的破關小遊戲禮物：
+            </p>
+
+            <!-- 獎勵小遊戲卡片與網址 -->
+            <div class="bg-gradient-to-br from-sky-50 to-amber-50 rounded-3xl p-4 sm:p-5 border-2 border-sky-200 mb-6 space-y-3">
+                <div class="text-sm sm:text-base font-black text-sky-800">
+                    🎁 破關獎勵：Draw Parking 畫線停車小遊戲
+                </div>
+
+                <!-- 大按鈕直接開啟連結 -->
+                <a 
+                    href="https://www.cbc.ca/kids/games/all/draw-parking" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    class="w-full py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-98 text-white font-black text-base sm:text-lg shadow-lg shadow-emerald-500/30 transition-all flex items-center justify-center gap-2"
+                >
+                    <span>🚗 點這裡玩畫線停車小遊戲！</span>
+                </a>
+
+                <!-- 顯示完整網址與一鍵複製按鈕 -->
+                <div class="bg-white rounded-2xl p-2.5 border border-sky-200 flex items-center justify-between gap-2 text-left">
+                    <a 
+                        href="https://www.cbc.ca/kids/games/all/draw-parking" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        class="font-mono text-xs sm:text-sm font-bold text-sky-600 hover:underline break-all pl-1"
+                    >
+                        https://www.cbc.ca/kids/games/all/draw-parking
+                    </a>
+                    <button 
+                        onclick="copyRewardUrl()" 
+                        id="btn-copy-reward"
+                        class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-black transition-colors cursor-pointer"
+                    >
+                        複製網址
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm sm:text-base transition-all cursor-pointer">
+                🔄 再玩一次 15 題練習
+            </button>
+        </div>
+    </div>
+
+    <!-- 頁尾提示 -->
+    <footer class="text-center py-2.5 text-xs font-bold text-slate-400">
+        小提示：不限時間慢慢來，照著上面的步驟做就能順利過關喔！
+    </footer>
+
+    <script>
+        /**
+         * ==========================================
+         * 1. 國小中年級 15 題友善題庫資料：
+         *    - 7 題文字複製貼上（整句 + 短文底線片段）
+         *    - 4 題可愛 SVG 卡通插畫圖片複製貼上
+         *    - 4 題基礎鍵盤操作（Enter 換行、Backspace 刪除、Shift 大寫、Ctrl+Space 中英切換）
+         * ==========================================
+         */
+        const TEXT_QUESTIONS = [
+            {
+                mode: 'whole',
+                target: '我喜歡吃草莓冰淇淋！',
+                label: '用滑鼠拖曳把整句字塗藍藍，再按 Ctrl + C 複製，貼到右邊框框！'
+            },
+            {
+                mode: 'excerpt',
+                prefix: '今天天氣真好，我們一起去動物園看',
+                target: '長頸鹿',
+                suffix: '和企鵝。',
+                label: '用滑鼠拖曳把有畫底線的「長頸鹿」三個字塗藍藍，再複製貼到右邊！'
+            },
+            {
+                mode: 'whole',
+                target: '快樂的星期六早上',
+                label: '用滑鼠拖曳把「快樂的星期六早上」塗藍藍，複製並貼到右邊框框！'
+            },
+            {
+                mode: 'excerpt',
+                prefix: '我的書包裡有鉛筆盒、彩色筆和一本',
+                target: '故事書',
+                suffix: '。',
+                label: '用滑鼠拖曳把有畫底線的「故事書」三個字塗藍藍，再複製貼到右邊！'
+            },
+            {
+                mode: 'whole',
+                target: '台灣黑熊胸前有白色的V字',
+                label: '用滑鼠拖曳把整句話塗藍藍，複製並貼到右邊框框裡！'
+            },
+            {
+                mode: 'excerpt',
+                prefix: '下課鐘聲響了，小朋友一起到操場玩',
+                target: '溜滑梯',
+                suffix: '。',
+                label: '用滑鼠拖曳把有畫底線的「溜滑梯」三個字塗藍藍，再複製貼到右邊！'
+            },
+            {
+                mode: 'whole',
+                target: '彩虹有紅橙黃綠藍靛紫七種顏色',
+                label: '用滑鼠拖曳把整句彩虹介紹塗藍藍，複製並貼到右邊框框裡！'
+            }
+        ];
+
+        // 4 款可愛卡通 SVG 向量插畫卡片
+        const SVG_IMAGE_QUESTIONS = [
+            {
+                id: 'cat',
+                name: '可愛小橘貓',
+                svg: `<svg viewBox="0 0 220 130" class="w-full h-full">
+                    <rect width="220" height="130" fill="#fef3c7"/>
+                    <polygon points="72,52 80,22 100,40" fill="#f59e0b"/>
+                    <polygon points="148,52 140,22 120,40" fill="#f59e0b"/>
+                    <circle cx="110" cy="68" r="36" fill="#f59e0b"/>
+                    <circle cx="97" cy="63" r="4.5" fill="#1e293b"/>
+                    <circle cx="123" cy="63" r="4.5" fill="#1e293b"/>
+                    <circle cx="88" cy="72" r="5.5" fill="#fb7185"/>
+                    <circle cx="132" cy="72" r="5.5" fill="#fb7185"/>
+                    <path d="M102 74 Q106 80 110 74 Q114 80 118 74" stroke="#1e293b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'rocket',
+                name: '太空小火箭',
+                svg: `<svg viewBox="0 0 220 130" class="w-full h-full">
+                    <rect width="220" height="130" fill="#e0f2fe"/>
+                    <circle cx="42" cy="30" r="4" fill="#fbbf24"/>
+                    <circle cx="178" cy="34" r="5" fill="#fbbf24"/>
+                    <circle cx="52" cy="96" r="3.5" fill="#38bdf8"/>
+                    <circle cx="172" cy="92" r="4" fill="#38bdf8"/>
+                    <polygon points="101,90 110,114 119,90" fill="#f97316"/>
+                    <polygon points="92,80 78,96 96,90" fill="#ef4444"/>
+                    <polygon points="128,80 142,96 124,90" fill="#ef4444"/>
+                    <ellipse cx="110" cy="60" rx="17" ry="34" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+                    <circle cx="110" cy="54" r="8" fill="#38bdf8"/>
+                </svg>`
+            },
+            {
+                id: 'boba',
+                name: '珍珠奶茶',
+                svg: `<svg viewBox="0 0 220 130" class="w-full h-full">
+                    <rect width="220" height="130" fill="#ffedd5"/>
+                    <rect x="115" y="18" width="9" height="44" rx="3" transform="rotate(12 115 18)" fill="#1e293b"/>
+                    <polygon points="84,44 136,44 129,106 91,106" fill="#d97706"/>
+                    <rect x="80" y="39" width="60" height="7" rx="3.5" fill="#ffffff"/>
+                    <circle cx="98" cy="95" r="4.5" fill="#1e293b"/>
+                    <circle cx="110" cy="97" r="4.5" fill="#1e293b"/>
+                    <circle cx="122" cy="94" r="4.5" fill="#1e293b"/>
+                    <circle cx="104" cy="85" r="4.5" fill="#1e293b"/>
+                    <circle cx="117" cy="86" r="4.5" fill="#1e293b"/>
+                </svg>`
+            },
+            {
+                id: 'bear',
+                name: '台灣小黑熊',
+                svg: `<svg viewBox="0 0 220 130" class="w-full h-full">
+                    <rect width="220" height="130" fill="#dcfce7"/>
+                    <circle cx="78" cy="40" r="14" fill="#1e293b"/>
+                    <circle cx="142" cy="40" r="14" fill="#1e293b"/>
+                    <circle cx="78" cy="40" r="6" fill="#475569"/>
+                    <circle cx="142" cy="40" r="6" fill="#475569"/>
+                    <circle cx="110" cy="68" r="36" fill="#1e293b"/>
+                    <ellipse cx="110" cy="76" rx="14" ry="11" fill="#f8fafc"/>
+                    <circle cx="110" cy="72" r="4" fill="#0f172a"/>
+                    <circle cx="96" cy="62" r="4" fill="#ffffff"/>
+                    <circle cx="124" cy="62" r="4" fill="#ffffff"/>
+                    <path d="M98 100 L110 112 L122 100" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>`
+            }
+        ];
+
+        // 4 題基礎鍵盤操作題（適合國小中年級）
+        const BASIC_KEY_QUESTIONS = [
+            {
+                subType: 'enter',
+                badge: '↵ Enter 鍵換行練習',
+                instruction: '閃爍的直線已經停在「天」字後面囉！請按一下鍵盤上的 Enter 鍵把句子分成兩行！',
+                hint: '直接按一下 Enter 鍵',
+                initialText: '快樂的一天開心的笑',
+                cursorIndex: 5 // 位於「快樂的一天」後面
+            },
+            {
+                subType: 'backspace',
+                badge: '⌫ Backspace 刪除練習',
+                instruction: '句子最後面多了「哈哈」兩個字！請按兩下 Backspace 鍵把「哈哈」刪掉！',
+                hint: '按兩下 Backspace 刪除「哈哈」',
+                initialText: '我最愛喝珍珠奶茶哈哈',
+                expectedText: '我最愛喝珍珠奶茶'
+            },
+            {
+                subType: 'shift',
+                badge: '⇧ Shift 大寫鍵練習',
+                instruction: '請按住 Shift 鍵不放，輸入大寫的小貓咪英文單字「CAT」！',
+                hint: '記得按住 Shift 變成大寫喔！',
+                targetWord: 'CAT'
+            },
+            {
+                subType: 'ime',
+                badge: '🌐 Ctrl + Space 中英文切換練習',
+                instruction: '現在牌子上是 [英] 英文模式，請同時按住 Ctrl + 空白鍵 (Space)，切換成 [中] 中文模式！',
+                hint: '同時按住 Ctrl + 空白鍵'
+            }
+        ];
+
+        /**
+         * ==========================================
+         * 2. Web Audio API 輕快音效合成器
+         * ==========================================
+         */
+        class SoundEffects {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTone(freq, type, duration, vol = 0.12, delay = 0) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + duration);
+                } catch (e) {}
+            }
+
+            playKey() {
+                this.playTone(520, 'triangle', 0.045, 0.06);
+            }
+
+            playCopy() {
+                this.playTone(660, 'sine', 0.1, 0.12, 0);
+                this.playTone(880, 'sine', 0.12, 0.12, 0.06);
+            }
+
+            playSuccess() {
+                this.playTone(523.25, 'sine', 0.12, 0.15, 0);
+                this.playTone(659.25, 'sine', 0.12, 0.15, 0.06);
+                this.playTone(783.99, 'triangle', 0.22, 0.16, 0.12);
+            }
+
+            playError() {
+                this.playTone(220, 'sawtooth', 0.15, 0.12, 0);
+                this.playTone(180, 'sawtooth', 0.2, 0.12, 0.1);
+            }
+
+            playFinish() {
+                this.playTone(523.25, 'triangle', 0.15, 0.15, 0);
+                this.playTone(659.25, 'triangle', 0.15, 0.15, 0.12);
+                this.playTone(783.99, 'triangle', 0.15, 0.15, 0.24);
+                this.playTone(1046.50, 'triangle', 0.35, 0.18, 0.36);
+            }
+        }
+
+        const sfx = new SoundEffects();
+
+        /**
+         * ==========================================
+         * 3. 遊戲核心狀態 (15 題無計時穿插闖關制)
+         * ==========================================
+         */
+        const TOTAL_QUESTIONS = 15;
+
+        const state = {
+            os: 'win',
+            isPlaying: false,
+            questionQueue: [],
+            currentIndex: 0,
+            currentQuestion: null,
+            questionSolved: false, // 防止重複觸發過關
+            // 複製貼上題型步驟：1 = 等待選取, 2 = 已選取等待複製, 3 = 已複製等待貼上
+            currentStep: 1,
+            imageSelected: false,
+            internalCopiedText: '',
+            internalCopiedImageSvg: '',
+            // 完成計數
+            textCompleted: 0,
+            imageCompleted: 0,
+            basicCompleted: 0,
+            // 文書復原歷史紀錄堆疊 (Undo Stack)
+            undoStack: []
+        };
+
+        const el = {
+            btnOsWin: document.getElementById('btn-os-win'),
+            btnOsMac: document.getElementById('btn-os-mac'),
+            detectedOsLabel: document.getElementById('detected-os-label'),
+            hudProgressText: document.getElementById('hud-progress-text'),
+            hudProgressBar: document.getElementById('hud-progress-bar'),
+            hudStarsRow: document.getElementById('hud-stars-row'),
+            hudTypeBadge: document.getElementById('hud-type-badge'),
+            hudTextDone: document.getElementById('hud-text-done'),
+            hudImgDone: document.getElementById('hud-img-done'),
+            hudBasicDone: document.getElementById('hud-basic-done'),
+            copypasteStepsBar: document.getElementById('copypaste-steps-bar'),
+            basicStepsBar: document.getElementById('basic-steps-bar'),
+            basicSkillTag: document.getElementById('basic-skill-tag'),
+            stepPill1: document.getElementById('step-pill-1'),
+            stepPill2: document.getElementById('step-pill-2'),
+            stepPill3: document.getElementById('step-pill-3'),
+            missionInstruction: document.getElementById('mission-instruction'),
+            clipboardStatus: document.getElementById('clipboard-status'),
+            stageCopypaste: document.getElementById('stage-copypaste'),
+            stageBasic: document.getElementById('stage-basic'),
+            sourceTitle: document.getElementById('source-title'),
+            copyBadge: document.getElementById('copy-badge'),
+            sourceTextWrapper: document.getElementById('source-text-wrapper'),
+            sourceTextBox: document.getElementById('source-text-box'),
+            sourceImageWrapper: document.getElementById('source-image-wrapper'),
+            sourceImageBox: document.getElementById('source-image-box'),
+            sourceSvgContainer: document.getElementById('source-svg-container'),
+            imageCaption: document.getElementById('image-caption'),
+            imageSelectedTag: document.getElementById('image-selected-tag'),
+            targetHintTag: document.getElementById('target-hint-tag'),
+            targetTextWrapper: document.getElementById('target-text-wrapper'),
+            targetInput: document.getElementById('target-input'),
+            targetImageWrapper: document.getElementById('target-image-wrapper'),
+            targetImageBox: document.getElementById('target-image-box'),
+            targetImagePlaceholder: document.getElementById('target-image-placeholder'),
+            targetPastedSvg: document.getElementById('target-pasted-svg'),
+            // 基礎編輯題元素
+            basicTextStage: document.getElementById('basic-text-stage'),
+            basicEditorHint: document.getElementById('basic-editor-hint'),
+            basicEditor: document.getElementById('basic-editor'),
+            basicShiftStage: document.getElementById('basic-shift-stage'),
+            shiftTargetWord: document.getElementById('shift-target-word'),
+            shiftInput: document.getElementById('shift-input'),
+            basicImeStage: document.getElementById('basic-ime-stage'),
+            imeBadgeEn: document.getElementById('ime-badge-en'),
+            imeBadgeZh: document.getElementById('ime-badge-zh'),
+            imeDetectorInput: document.getElementById('ime-detector-input'),
+            // 虛擬鍵盤元素
+            kbGroupCopypaste: document.getElementById('kb-group-copypaste'),
+            kbGroupEnter: document.getElementById('kb-group-enter'),
+            kbGroupBackspace: document.getElementById('kb-group-backspace'),
+            kbGroupShift: document.getElementById('kb-group-shift'),
+            kbGroupIme: document.getElementById('kb-group-ime'),
+            keyMod: document.getElementById('key-mod'),
+            keyC: document.getElementById('key-c'),
+            keyV: document.getElementById('key-v'),
+            keyEnter: document.getElementById('key-enter'),
+            keyBackspace: document.getElementById('key-backspace'),
+            keyShift: document.getElementById('key-shift'),
+            keyAlpha: document.getElementById('key-alpha'),
+            keyCtrlIme: document.getElementById('key-ctrl-ime'),
+            keySpace: document.getElementById('key-space'),
+            // 遮罩與提示
+            startOverlay: document.getElementById('start-overlay'),
+            resultModal: document.getElementById('result-modal'),
+            toastBanner: document.getElementById('toast-banner'),
+            toastIcon: document.getElementById('toast-icon'),
+            toastText: document.getElementById('toast-text')
+        };
+
+        /**
+         * ==========================================
+         * 4. 作業系統自動偵測與切換
+         * ==========================================
+         */
+        function detectOS() {
+            const platform = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
+            if (platform.includes('mac') || platform.includes('iphone') || platform.includes('ipad')) {
+                setOS('mac');
+            } else {
+                setOS('win');
+            }
+        }
+
+        function setOS(osType) {
+            state.os = osType;
+            const isMac = osType === 'mac';
+
+            if (isMac) {
+                el.btnOsMac.className = "px-2.5 py-1.5 rounded-lg bg-white text-sky-600 shadow-xs font-black transition-all flex items-center gap-1 cursor-pointer";
+                el.btnOsWin.className = "px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition-all flex items-center gap-1 cursor-pointer";
+                el.detectedOsLabel.textContent = "Mac 電腦 (⌘ Cmd)";
+                el.keyMod.textContent = "⌘ Cmd";
+            } else {
+                el.btnOsWin.className = "px-2.5 py-1.5 rounded-lg bg-white text-sky-600 shadow-xs font-black transition-all flex items-center gap-1 cursor-pointer";
+                el.btnOsMac.className = "px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition-all flex items-center gap-1 cursor-pointer";
+                el.detectedOsLabel.textContent = "Windows 電腦 (Ctrl)";
+                el.keyMod.textContent = "Ctrl";
+            }
+
+            document.querySelectorAll('.mod-text').forEach(node => {
+                node.textContent = isMac ? '⌘ Cmd' : 'Ctrl';
+            });
+
+            if (state.isPlaying && state.currentQuestion?.category === 'image') {
+                el.imageCaption.textContent = `點一下圖片選取，再按 ${getModSymbol()} + C 複製！`;
+            }
+        }
+
+        function getModSymbol() {
+            return state.os === 'mac' ? '⌘ Cmd' : 'Ctrl';
+        }
+
+        function toggleSound() {
+            sfx.muted = !sfx.muted;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', sfx.muted);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', !sfx.muted);
+        }
+
+        /**
+         * ==========================================
+         * 5. 提示訊息、步驟燈號與動態虛擬鍵盤切換
+         * ==========================================
+         */
+        let toastTimeout = null;
+        function showToast(text, type = 'warning') {
+            clearTimeout(toastTimeout);
+            el.toastText.textContent = text;
+            if (type === 'warning') {
+                el.toastBanner.className = "absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-md bg-rose-500 text-white flex items-center gap-1.5 whitespace-nowrap animate-pop";
+                el.toastIcon.textContent = "⚠️";
+            } else {
+                el.toastBanner.className = "absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-md bg-emerald-600 text-white flex items-center gap-1.5 whitespace-nowrap animate-pop";
+                el.toastIcon.textContent = "✨";
+            }
+            el.toastBanner.classList.remove('hidden');
+            toastTimeout = setTimeout(() => {
+                el.toastBanner.classList.add('hidden');
+            }, 2200);
+        }
+
+        function updateStepIndicator(step) {
+            state.currentStep = step;
+            const activeClass = "px-2 py-2.5 rounded-2xl bg-sky-500 text-white shadow-xs text-xs sm:text-sm font-bold transition-all";
+            const doneClass = "px-2 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs sm:text-sm font-bold transition-all";
+            const idleClass = "px-2 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-400 text-xs sm:text-sm font-bold transition-all";
+
+            el.stepPill1.className = step === 1 ? activeClass : doneClass;
+            el.stepPill2.className = step === 2 ? activeClass : (step > 2 ? doneClass : idleClass);
+            el.stepPill3.className = step === 3 ? activeClass : idleClass;
+
+            // 高亮複製貼上虛擬按鍵
+            [el.keyC, el.keyV].forEach(k => k.classList.remove('keycap-highlight'));
+            if (step === 2) {
+                el.keyC.classList.add('keycap-highlight');
+            } else if (step === 3) {
+                el.keyV.classList.add('keycap-highlight');
+            }
+        }
+
+        function switchKeyboardDisplay(mode) {
+            [el.kbGroupCopypaste, el.kbGroupEnter, el.kbGroupBackspace, el.kbGroupShift, el.kbGroupIme].forEach(g => {
+                g.classList.add('hidden');
+            });
+            if (mode === 'copypaste') el.kbGroupCopypaste.classList.remove('hidden');
+            if (mode === 'enter') el.kbGroupEnter.classList.remove('hidden');
+            if (mode === 'backspace') el.kbGroupBackspace.classList.remove('hidden');
+            if (mode === 'shift') el.kbGroupShift.classList.remove('hidden');
+            if (mode === 'ime') el.kbGroupIme.classList.remove('hidden');
+        }
+
+        /**
+         * ==========================================
+         * 6. 編排 15 題兒童友善穿插題庫（7 文字 + 4 圖片 + 4 基礎按鍵）
+         * ==========================================
+         */
+        function buildQuestionQueue() {
+            const t = TEXT_QUESTIONS.map(d => ({ category: 'text', data: d }));
+            const img = SVG_IMAGE_QUESTIONS.map(d => ({ category: 'image', data: d }));
+            const b = BASIC_KEY_QUESTIONS.map(d => ({ category: 'basic', data: d }));
+
+            // 由淺入深穿插編排 15 題（每 2～3 題複製貼上後穿插 1 題基礎鍵盤操作）
+            return [
+                t[0],   // 第 1 題：整句「我喜歡吃草莓冰淇淋！」
+                img[0], // 第 2 題：圖片「可愛小橘貓」
+                b[0],   // 第 3 題：Enter 鍵換行
+                t[1],   // 第 4 題：短文底線選取「長頸鹿」
+                t[2],   // 第 5 題：整句「快樂的星期六早上」
+                img[1], // 第 6 題：圖片「太空小火箭」
+                b[1],   // 第 7 題：Backspace 刪除「哈哈」
+                t[3],   // 第 8 題：短文底線選取「故事書」
+                t[4],   // 第 9 題：整句「台灣黑熊胸前有白色的V字」
+                b[2],   // 第 10 題：Shift 大寫輸入「CAT」
+                img[2], // 第 11 題：圖片「珍珠奶茶」
+                t[5],   // 第 12 題：短文底線選取「溜滑梯」
+                img[3], // 第 13 題：圖片「台灣小黑熊」
+                t[6],   // 第 14 題：整句「彩虹有紅橙黃綠藍靛紫七種顏色」
+                b[3]    // 第 15 題：Ctrl + Space 中英文切換
+            ];
+        }
+
+        function startGame() {
+            sfx.init();
+            state.isPlaying = true;
+            state.questionQueue = buildQuestionQueue();
+            state.currentIndex = 0;
+            state.textCompleted = 0;
+            state.imageCompleted = 0;
+            state.basicCompleted = 0;
+
+            el.startOverlay.classList.add('hidden');
+            el.resultModal.classList.add('hidden');
+            loadQuestion(0);
+        }
+
+        function updateHUD() {
+            const currentNum = Math.min(state.currentIndex + 1, TOTAL_QUESTIONS);
+            el.hudProgressText.textContent = `第 ${currentNum} / ${TOTAL_QUESTIONS} 題`;
+            const pct = (state.currentIndex / TOTAL_QUESTIONS) * 100;
+            el.hudProgressBar.style.width = `${pct}%`;
+            el.hudTextDone.textContent = state.textCompleted;
+            el.hudImgDone.textContent = state.imageCompleted;
+            el.hudBasicDone.textContent = state.basicCompleted;
+
+            // 更新 15 顆星星進度指示
+            let starsHtml = '';
+            for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+                if (i < state.currentIndex) {
+                    starsHtml += `<span class="text-sm sm:text-base transition-transform scale-110" title="第 ${i + 1} 題已完成">⭐</span>`;
+                } else if (i === state.currentIndex && state.isPlaying) {
+                    starsHtml += `<span class="text-sm sm:text-base animate-pulse" title="目前第 ${i + 1} 題">🌟</span>`;
+                } else {
+                    starsHtml += `<span class="text-sm sm:text-base opacity-25 grayscale" title="第 ${i + 1} 題">⭐</span>`;
+                }
+            }
+            el.hudStarsRow.innerHTML = starsHtml;
+        }
+
+        function loadQuestion(index) {
+            if (index >= TOTAL_QUESTIONS) {
+                finishGame();
+                return;
+            }
+
+            state.currentIndex = index;
+            state.currentQuestion = state.questionQueue[index];
+            state.questionSolved = false;
+            state.imageSelected = false;
+            state.internalCopiedText = '';
+            state.internalCopiedImageSvg = '';
+            state.undoStack = []; // 清空本題復原紀錄
+
+            window.getSelection()?.removeAllRanges();
+            updateHUD();
+            updateUndoButtonState();
+
+            const q = state.currentQuestion;
+
+            if (q.category === 'text' || q.category === 'image') {
+                // 顯示複製貼上舞台
+                el.copypasteStepsBar.classList.remove('hidden');
+                el.basicStepsBar.classList.add('hidden');
+                el.stageCopypaste.classList.remove('hidden');
+                el.stageBasic.classList.add('hidden');
+                el.clipboardStatus.classList.remove('hidden');
+
+                el.copyBadge.classList.add('hidden');
+                el.clipboardStatus.textContent = '小書包：還沒裝東西';
+                el.clipboardStatus.className = 'self-start sm:self-auto text-xs font-bold px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-slate-500 transition-colors';
+                el.targetHintTag.textContent = '先複製左邊再來貼上';
+
+                switchKeyboardDisplay('copypaste');
+                updateStepIndicator(1);
+
+                if (q.category === 'text') {
+                    el.hudTypeBadge.textContent = '📝 文字複製貼上';
+                    el.hudTypeBadge.className = 'px-3 py-1 rounded-xl text-xs sm:text-sm font-bold bg-sky-100 text-sky-800';
+                    el.sourceTitle.textContent = '左邊題目區（用滑鼠把字塗藍藍）';
+                    el.missionInstruction.textContent = q.data.label.replace('Ctrl', getModSymbol());
+
+                    el.sourceTextWrapper.classList.remove('hidden');
+                    el.sourceImageWrapper.classList.add('hidden');
+                    el.targetTextWrapper.classList.remove('hidden');
+                    el.targetImageWrapper.classList.add('hidden');
+
+                    el.sourceTextBox.classList.remove('glow-success');
+                    el.targetInput.value = '';
+
+                    if (q.data.mode === 'whole') {
+                        el.sourceTextBox.innerHTML = `<span class="font-bold text-slate-900 tracking-wide">${escapeHtml(q.data.target)}</span>`;
+                    } else {
+                        el.sourceTextBox.innerHTML = `
+                            <div>
+                                <span class="text-slate-600">${escapeHtml(q.data.prefix)}</span><mark class="bg-amber-200/80 text-slate-900 font-black px-1.5 py-0.5 rounded-lg underline decoration-amber-500 decoration-2 underline-offset-4">${escapeHtml(q.data.target)}</mark><span class="text-slate-600">${escapeHtml(q.data.suffix)}</span>
+                            </div>
+                        `;
+                    }
+                } else {
+                    el.hudTypeBadge.textContent = '🖼️ 圖片複製貼上';
+                    el.hudTypeBadge.className = 'px-3 py-1 rounded-xl text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800';
+                    el.sourceTitle.textContent = `左邊圖片區：${q.data.name}`;
+                    el.missionInstruction.textContent = `點一下左邊的【${q.data.name}】，按 ${getModSymbol()} + C 複製，再點右邊貼上！`;
+
+                    el.sourceTextWrapper.classList.add('hidden');
+                    el.sourceImageWrapper.classList.remove('hidden');
+                    el.targetTextWrapper.classList.add('hidden');
+                    el.targetImageWrapper.classList.remove('hidden');
+
+                    el.sourceImageBox.classList.remove('glow-selected', 'glow-success');
+                    el.imageSelectedTag.classList.add('hidden');
+                    el.imageCaption.textContent = `點一下圖片選取，再按 ${getModSymbol()} + C 複製！`;
+
+                    el.sourceSvgContainer.innerHTML = q.data.svg;
+                    el.targetPastedSvg.classList.add('hidden');
+                    el.targetPastedSvg.innerHTML = '';
+                    el.targetImagePlaceholder.classList.remove('hidden');
+                }
+            } else {
+                // 顯示基礎鍵盤操作舞台
+                el.copypasteStepsBar.classList.add('hidden');
+                el.basicStepsBar.classList.remove('hidden');
+                el.stageCopypaste.classList.add('hidden');
+                el.stageBasic.classList.remove('hidden');
+                el.clipboardStatus.classList.add('hidden');
+
+                el.hudTypeBadge.textContent = '⌨️ 鍵盤小幫手';
+                el.hudTypeBadge.className = 'px-3 py-1 rounded-xl text-xs sm:text-sm font-bold bg-amber-100 text-amber-800';
+                el.basicSkillTag.textContent = q.data.badge;
+                el.missionInstruction.textContent = q.data.instruction;
+
+                // 隱藏所有基礎子舞台，依題型開啟
+                el.basicTextStage.classList.add('hidden');
+                el.basicShiftStage.classList.add('hidden');
+                el.basicImeStage.classList.add('hidden');
+
+                const sub = q.data.subType;
+                switchKeyboardDisplay(sub);
+
+                if (sub === 'enter') {
+                    el.basicTextStage.classList.remove('hidden');
+                    el.basicEditorHint.textContent = q.data.hint;
+                    el.basicEditor.classList.remove('glow-success');
+                    el.basicEditor.value = q.data.initialText;
+                    setTimeout(() => {
+                        el.basicEditor.focus();
+                        el.basicEditor.setSelectionRange(q.data.cursorIndex, q.data.cursorIndex);
+                    }, 30);
+                } else if (sub === 'backspace') {
+                    el.basicTextStage.classList.remove('hidden');
+                    el.basicEditorHint.textContent = q.data.hint;
+                    el.basicEditor.classList.remove('glow-success');
+                    el.basicEditor.value = q.data.initialText;
+                    setTimeout(() => {
+                        el.basicEditor.focus();
+                        const len = el.basicEditor.value.length;
+                        el.basicEditor.setSelectionRange(len, len);
+                    }, 30);
+                } else if (sub === 'shift') {
+                    el.basicShiftStage.classList.remove('hidden');
+                    el.shiftTargetWord.textContent = q.data.targetWord;
+                    el.shiftInput.classList.remove('glow-success');
+                    el.shiftInput.value = '';
+                    setTimeout(() => el.shiftInput.focus(), 30);
+                } else if (sub === 'ime') {
+                    el.basicImeStage.classList.remove('hidden');
+                    el.imeBadgeEn.className = "px-4 py-2.5 rounded-xl bg-sky-500 text-white font-black text-base sm:text-lg shadow-sm transition-all flex items-center gap-2";
+                    el.imeBadgeZh.className = "px-4 py-2.5 rounded-xl bg-slate-100 text-slate-400 font-black text-base sm:text-lg transition-all flex items-center gap-2";
+                    el.imeDetectorInput.value = '';
+                    setTimeout(() => el.imeDetectorInput.focus(), 30);
+                }
+            }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function markCurrentQuestionSolved(categoryType) {
+            if (state.questionSolved) return;
+            state.questionSolved = true;
+
+            if (categoryType === 'text') state.textCompleted++;
+            if (categoryType === 'image') state.imageCompleted++;
+            if (categoryType === 'basic') state.basicCompleted++;
+
+            sfx.playSuccess();
+            updateHUD();
+
+            setTimeout(() => {
+                if (state.isPlaying) loadQuestion(state.currentIndex + 1);
+            }, 480);
+        }
+
+        function finishGame() {
+            state.isPlaying = false;
+            el.hudProgressBar.style.width = '100%';
+            updateHUD();
+            sfx.playFinish();
+            el.resultModal.classList.remove('hidden');
+        }
+
+        // 更新「復原」按鈕是否可點擊的狀態
+        function updateUndoButtonState() {
+            const btn = document.getElementById('btn-undo-step');
+            if (!btn) return;
+            const hasHistory = state.undoStack.length > 0;
+            btn.disabled = !hasHistory;
+            if (hasHistory) {
+                btn.className = "px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 border border-indigo-200 text-indigo-700 font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs text-xs sm:text-sm";
+            } else {
+                btn.className = "px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 font-bold transition-all flex items-center gap-1.5 cursor-not-allowed opacity-60 text-xs sm:text-sm";
+            }
+        }
+
+        // 記錄目前題目狀態快照（供復原返回上一步）
+        function pushUndoSnapshot() {
+            if (!state.isPlaying || !state.currentQuestion) return;
+            const q = state.currentQuestion;
+            const snapshot = {
+                currentStep: state.currentStep,
+                imageSelected: state.imageSelected,
+                internalCopiedText: state.internalCopiedText,
+                internalCopiedImageSvg: state.internalCopiedImageSvg,
+                targetInputVal: el.targetInput.value,
+                basicEditorVal: el.basicEditor.value,
+                basicEditorSelStart: el.basicEditor.selectionStart ?? el.basicEditor.value.length,
+                basicEditorSelEnd: el.basicEditor.selectionEnd ?? el.basicEditor.value.length,
+                shiftInputVal: el.shiftInput.value
+            };
+
+            // 避免重複推入完全相同的狀態
+            const last = state.undoStack[state.undoStack.length - 1];
+            if (last &&
+                last.currentStep === snapshot.currentStep &&
+                last.imageSelected === snapshot.imageSelected &&
+                last.internalCopiedText === snapshot.internalCopiedText &&
+                last.internalCopiedImageSvg === snapshot.internalCopiedImageSvg &&
+                last.targetInputVal === snapshot.targetInputVal &&
+                last.basicEditorVal === snapshot.basicEditorVal &&
+                last.shiftInputVal === snapshot.shiftInputVal) {
+                return;
+            }
+
+            state.undoStack.push(snapshot);
+            updateUndoButtonState();
+        }
+
+        // 執行文書「復原 (Undo)」：返回上一步狀態
+        function undoLastStep() {
+            if (!state.isPlaying || state.questionSolved) return;
+            if (state.undoStack.length === 0) {
+                sfx.playError();
+                showToast('已經是最開始的狀態囉，沒有上一步可以復原！', 'warning');
+                return;
+            }
+
+            const prev = state.undoStack.pop();
+            updateUndoButtonState();
+            sfx.playKey();
+
+            const q = state.currentQuestion;
+
+            if (q.category === 'text') {
+                state.internalCopiedText = prev.internalCopiedText;
+                el.targetInput.value = prev.targetInputVal;
+                window.getSelection()?.removeAllRanges();
+
+                if (!prev.internalCopiedText) {
+                    el.sourceTextBox.classList.remove('glow-success');
+                    el.copyBadge.classList.add('hidden');
+                    el.clipboardStatus.textContent = '小書包：還沒裝東西';
+                    el.clipboardStatus.className = 'self-start sm:self-auto text-xs font-bold px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-slate-500 transition-colors';
+                    el.targetHintTag.textContent = '先複製左邊再來貼上';
+                }
+                updateStepIndicator(prev.currentStep);
+            } else if (q.category === 'image') {
+                state.imageSelected = prev.imageSelected;
+                state.internalCopiedImageSvg = prev.internalCopiedImageSvg;
+
+                if (!prev.internalCopiedImageSvg) {
+                    el.sourceImageBox.classList.remove('glow-success');
+                    el.copyBadge.classList.add('hidden');
+                    el.clipboardStatus.textContent = '小書包：還沒裝東西';
+                    el.clipboardStatus.className = 'self-start sm:self-auto text-xs font-bold px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-slate-500 transition-colors';
+                    el.targetHintTag.textContent = '先複製左邊再來貼上';
+                }
+
+                if (prev.imageSelected) {
+                    el.sourceImageBox.classList.add('glow-selected');
+                    el.imageSelectedTag.classList.remove('hidden');
+                    el.imageCaption.textContent = `選好囉！現在按 ${getModSymbol()} + C 複製圖片！`;
+                } else {
+                    el.sourceImageBox.classList.remove('glow-selected');
+                    el.imageSelectedTag.classList.add('hidden');
+                    el.imageCaption.textContent = `點一下圖片選取，再按 ${getModSymbol()} + C 複製！`;
+                }
+                updateStepIndicator(prev.currentStep);
+            } else if (q.category === 'basic') {
+                const sub = q.data.subType;
+                if (sub === 'enter' || sub === 'backspace') {
+                    el.basicEditor.value = prev.basicEditorVal;
+                    el.basicEditor.focus();
+                    el.basicEditor.setSelectionRange(prev.basicEditorSelStart, prev.basicEditorSelEnd);
+                } else if (sub === 'shift') {
+                    el.shiftInput.value = prev.shiftInputVal;
+                    el.shiftInput.focus();
+                }
+            }
+
+            showToast('↩️ 已復原返回上一步！', 'success');
+        }
+
+        // 一鍵複製破關獎勵網址（使用相容 iFrame 的 document.execCommand）
+        function copyRewardUrl() {
+            const url = 'https://www.cbc.ca/kids/games/all/draw-parking';
+            const tempInput = document.createElement('input');
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                const btn = document.getElementById('btn-copy-reward');
+                btn.textContent = '✓ 已複製！';
+                btn.className = 'shrink-0 px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-black transition-colors cursor-pointer';
+                setTimeout(() => {
+                    btn.textContent = '複製網址';
+                    btn.className = 'shrink-0 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-black transition-colors cursor-pointer';
+                }, 2000);
+            } catch (e) {}
+            document.body.removeChild(tempInput);
+        }
+
+        /**
+         * ==========================================
+         * 7. 複製貼上互動邏輯 (8 題)
+         * ==========================================
+         */
+        document.addEventListener('selectionchange', () => {
+            if (!state.isPlaying || state.currentQuestion?.category !== 'text') return;
+            if (state.currentStep === 3) return;
+
+            const sel = window.getSelection();
+            const selectedStr = sel ? sel.toString().trim() : '';
+            if (selectedStr.length > 0 && el.sourceTextBox.contains(sel.anchorNode)) {
+                updateStepIndicator(2);
+            } else {
+                updateStepIndicator(1);
+            }
+        });
+
+        // 支援在整段文字題中按 Ctrl/Cmd + A 僅全選來源文字框內容
+        el.sourceTextBox.addEventListener('keydown', (e) => {
+            if (!state.isPlaying) return;
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+                e.preventDefault();
+                const range = document.createRange();
+                range.selectNodeContents(el.sourceTextBox);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+                updateStepIndicator(2);
+            }
+        });
+
+        // 點擊 SVG 圖片框選取
+        el.sourceImageBox.addEventListener('click', () => {
+            if (!state.isPlaying || state.currentQuestion?.category !== 'image') return;
+            if (!state.imageSelected) {
+                pushUndoSnapshot();
+            }
+            state.imageSelected = true;
+            el.sourceImageBox.focus();
+            el.sourceImageBox.classList.add('glow-selected');
+            el.imageSelectedTag.classList.remove('hidden');
+            el.imageCaption.textContent = `選好囉！現在按 ${getModSymbol()} + C 複製圖片！`;
+            sfx.playKey();
+            if (state.currentStep < 3) {
+                updateStepIndicator(2);
+            }
+        });
+
+        // 執行圖片複製（寫入內部虛擬剪貼簿 + 嘗試寫入系統剪貼簿）
+        function performImageCopy() {
+            if (!state.imageSelected) {
+                sfx.playError();
+                el.sourceImageBox.classList.add('animate-shake');
+                setTimeout(() => el.sourceImageBox.classList.remove('animate-shake'), 400);
+                showToast('先點一下左邊的可愛圖片，再按複製快捷鍵喔！', 'warning');
+                return;
+            }
+
+            pushUndoSnapshot();
+            const svgMarkup = state.currentQuestion.data.svg;
+            state.internalCopiedImageSvg = svgMarkup;
+
+            // 嘗試同步寫入系統剪貼簿
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(`[IMAGE:${state.currentQuestion.data.id}]`).catch(() => {});
+                }
+            } catch (e) {}
+
+            sfx.playCopy();
+            el.sourceImageBox.classList.remove('glow-selected');
+            el.sourceImageBox.classList.add('glow-success');
+            el.copyBadge.textContent = '✓ 圖片複製成功！';
+            el.copyBadge.classList.remove('hidden');
+            el.clipboardStatus.textContent = `小書包：裝了【${state.currentQuestion.data.name}】`;
+            el.clipboardStatus.className = 'self-start sm:self-auto text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 transition-colors';
+            el.targetHintTag.textContent = `點右邊框框按 ${getModSymbol()} + V 貼上！`;
+            updateStepIndicator(3);
+        }
+
+        // 文字題 copy 事件驗證
+        el.sourceTextBox.addEventListener('copy', (e) => {
+            if (!state.isPlaying || state.currentQuestion?.category !== 'text') return;
+
+            const selectedStr = window.getSelection().toString().trim();
+            const expectedStr = state.currentQuestion.data.target.trim();
+
+            if (!selectedStr) {
+                e.preventDefault();
+                sfx.playError();
+                showToast('要先用滑鼠把字塗藍藍，再按複製快捷鍵喔！', 'warning');
+                return;
+            }
+
+            if (selectedStr !== expectedStr) {
+                e.preventDefault();
+                sfx.playError();
+                el.sourceTextBox.classList.add('animate-shake');
+                setTimeout(() => el.sourceTextBox.classList.remove('animate-shake'), 400);
+                showToast('塗藍藍的範圍還差一點點，再試一次把指定的字全部塗藍！', 'warning');
+                return;
+            }
+
+            if (e.clipboardData) {
+                e.clipboardData.setData('text/plain', expectedStr);
+                e.preventDefault();
+            }
+            pushUndoSnapshot();
+            state.internalCopiedText = expectedStr;
+            sfx.playCopy();
+
+            el.sourceTextBox.classList.add('glow-success');
+            el.copyBadge.textContent = '✓ 文字複製成功！';
+            el.copyBadge.classList.remove('hidden');
+            el.clipboardStatus.textContent = '小書包：裝好文字囉！';
+            el.clipboardStatus.className = 'self-start sm:self-auto text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 transition-colors';
+            el.targetHintTag.textContent = `點右邊框框按 ${getModSymbol()} + V 貼上！`;
+            updateStepIndicator(3);
+        });
+
+        // 禁用右鍵選單，引導使用快捷鍵
+        [el.sourceTextBox, el.sourceImageBox, el.targetInput, el.targetImageBox].forEach(node => {
+            node.addEventListener('contextmenu', (e) => {
+                if (!state.isPlaying) return;
+                e.preventDefault();
+                sfx.playError();
+                showToast(`用鍵盤按 ${getModSymbol()}+C 複製、${getModSymbol()}+V 貼上會更快喔！`, 'warning');
+            });
+        });
+
+        // 文字目標區防止直接打字作弊
+        el.targetInput.addEventListener('beforeinput', (e) => {
+            if (!state.isPlaying) return;
+            if (e.inputType !== 'insertFromPaste') {
+                e.preventDefault();
+                sfx.playError();
+                el.targetInput.classList.add('animate-shake');
+                setTimeout(() => el.targetInput.classList.remove('animate-shake'), 400);
+                showToast(`不用自己打字喔！按 ${getModSymbol()} + V 就可以把字變出來！`, 'warning');
+            }
+        });
+
+        // 文字目標區 paste 事件驗證
+        el.targetInput.addEventListener('paste', (e) => {
+            if (!state.isPlaying || state.currentQuestion?.category !== 'text') return;
+            e.preventDefault();
+
+            const clipboardText = (e.clipboardData || window.clipboardData)?.getData('text')?.trim() || '';
+            const expectedStr = state.currentQuestion.data.target.trim();
+            const pastedVal = clipboardText || state.internalCopiedText;
+
+            if (!state.internalCopiedText || pastedVal !== expectedStr) {
+                sfx.playError();
+                el.targetInput.classList.add('animate-shake');
+                setTimeout(() => el.targetInput.classList.remove('animate-shake'), 400);
+                showToast('小書包裡還沒裝對文字喔！先在左邊塗藍藍再按複製', 'warning');
+                return;
+            }
+
+            el.targetInput.value = expectedStr;
+            el.targetInput.classList.add('glow-success');
+            markCurrentQuestionSolved('text');
+        });
+
+        // 圖片目標區 paste 事件與快捷鍵驗證
+        el.targetImageBox.addEventListener('paste', (e) => {
+            if (!state.isPlaying || state.currentQuestion?.category !== 'image') return;
+            e.preventDefault();
+            handleImagePaste();
+        });
+
+        function handleImagePaste() {
+            if (document.activeElement !== el.targetImageBox) {
+                sfx.playError();
+                el.targetImageBox.classList.add('animate-shake');
+                setTimeout(() => el.targetImageBox.classList.remove('animate-shake'), 400);
+                showToast('先點一下右邊的貼上框框，再按貼上快捷鍵喔！', 'warning');
+                return;
+            }
+
+            if (!state.internalCopiedImageSvg) {
+                sfx.playError();
+                el.targetImageBox.classList.add('animate-shake');
+                setTimeout(() => el.targetImageBox.classList.remove('animate-shake'), 400);
+                showToast(`小書包裡還沒裝圖片喔！先點左邊圖片按 ${getModSymbol()} + C 複製`, 'warning');
+                return;
+            }
+
+            el.targetImagePlaceholder.classList.add('hidden');
+            el.targetPastedSvg.innerHTML = state.internalCopiedImageSvg;
+            el.targetPastedSvg.classList.remove('hidden');
+            el.targetImageBox.classList.add('glow-success');
+            markCurrentQuestionSolved('image');
+        }
+
+        /**
+         * ==========================================
+         * 8. 基礎鍵盤操作驗證邏輯 (Enter / Backspace / Shift / Ctrl+Space)
+         * ==========================================
+         */
+        // 在打字編輯框或 Shift 輸入框修改前先記錄快照，方便復原上一步
+        el.basicEditor.addEventListener('beforeinput', () => {
+            if (!state.isPlaying || state.currentQuestion?.category !== 'basic') return;
+            pushUndoSnapshot();
+        });
+
+        el.shiftInput.addEventListener('beforeinput', () => {
+            if (!state.isPlaying || state.currentQuestion?.data?.subType !== 'shift') return;
+            pushUndoSnapshot();
+        });
+
+        // B1：Enter 換行 & Backspace 刪除即時偵測
+        el.basicEditor.addEventListener('input', () => {
+            if (!state.isPlaying || state.currentQuestion?.category !== 'basic') return;
+            const sub = state.currentQuestion.data.subType;
+            const val = el.basicEditor.value;
+
+            if (sub === 'enter') {
+                // 檢查是否已分成兩行且前後內容完整
+                const lines = val.split('\n');
+                if (lines.length >= 2 && lines[0].trim() === '快樂的一天' && lines[1].trim() === '開心的笑') {
+                    el.basicEditor.classList.add('glow-success');
+                    markCurrentQuestionSolved('basic');
+                }
+            } else if (sub === 'backspace') {
+                if (val === state.currentQuestion.data.expectedText) {
+                    el.basicEditor.classList.add('glow-success');
+                    markCurrentQuestionSolved('basic');
+                }
+            }
+        });
+
+        // B2：Shift 大寫輸入即時驗證
+        el.shiftInput.addEventListener('input', () => {
+            if (!state.isPlaying || state.currentQuestion?.data?.subType !== 'shift') return;
+            const val = el.shiftInput.value;
+            const target = state.currentQuestion.data.targetWord;
+
+            // 若偵測到輸入小寫英文字母，友善提醒按住 Shift
+            if (/[a-z]/.test(val)) {
+                sfx.playError();
+                el.shiftInput.value = val.replace(/[a-z]/g, '');
+                el.shiftInput.classList.add('animate-shake');
+                setTimeout(() => el.shiftInput.classList.remove('animate-shake'), 400);
+                showToast('記得按住 Shift 變成大寫喔！', 'warning');
+                return;
+            }
+
+            if (val === target) {
+                el.shiftInput.classList.add('glow-success');
+                markCurrentQuestionSolved('basic');
+            }
+        });
+
+        // 統一觸發中英文切換過關的視覺與音效
+        function completeImeQuestion() {
+            if (!state.isPlaying || state.questionSolved) return;
+            if (state.currentQuestion?.category !== 'basic' || state.currentQuestion?.data?.subType !== 'ime') return;
+
+            el.imeBadgeEn.className = "px-4 py-2.5 rounded-xl bg-slate-100 text-slate-400 font-black text-base sm:text-lg transition-all flex items-center gap-2";
+            el.imeBadgeZh.className = "px-4 py-2.5 rounded-xl bg-emerald-500 text-white font-black text-base sm:text-lg shadow-md scale-105 transition-all flex items-center gap-2";
+            showToast('切換成功！變成 [中] 中文模式囉！', 'success');
+            markCurrentQuestionSolved('basic');
+        }
+
+        // 針對 Chromebook 系統層級攔截 Ctrl+Space 的相容偵測：
+        // 1. 偵測到中文注音組字事件 (compositionstart / compositionupdate)
+        el.imeDetectorInput.addEventListener('compositionstart', () => {
+            completeImeQuestion();
+        });
+
+        // 2. 偵測到輸入非純半形英數字元（例如注音符號、全形標點或中文字）
+        el.imeDetectorInput.addEventListener('input', () => {
+            const val = el.imeDetectorInput.value;
+            if (/[^\x00-\x7F]/.test(val)) {
+                completeImeQuestion();
+            }
+        });
+
+        // 3. 偵測 Chromebook 系統切換輸入法時可能觸發的短暫視窗失焦後回焦
+        let ctrlPressedRecently = false;
+        window.addEventListener('blur', () => {
+            if (state.isPlaying && state.currentQuestion?.data?.subType === 'ime' && ctrlPressedRecently) {
+                completeImeQuestion();
+            }
+        });
+
+        /**
+         * ==========================================
+         * 9. 全域實體鍵盤監聽（虛擬鍵盤同步發光 + 圖片複製貼上 + Ctrl+Space）
+         * ==========================================
+         */
+        window.addEventListener('keydown', (e) => {
+            const k = e.key.toLowerCase();
+
+            // 同步虛擬按鍵視覺發光
+            if (e.key === 'Control' || e.key === 'Meta') {
+                el.keyMod.classList.add('active');
+                el.keyCtrlIme.classList.add('active');
+                ctrlPressedRecently = true;
+                setTimeout(() => { ctrlPressedRecently = false; }, 1200);
+            }
+            if (k === 'c') el.keyC.classList.add('active');
+            if (k === 'v') el.keyV.classList.add('active');
+            if (e.key === 'Enter') el.keyEnter.classList.add('active');
+            if (e.key === 'Backspace') el.keyBackspace.classList.add('active');
+            if (e.key === 'Shift') el.keyShift.classList.add('active');
+            if (e.code === 'Space' || e.key === ' ') el.keySpace.classList.add('active');
+            if (/^[a-zA-Z]$/.test(e.key)) el.keyAlpha.classList.add('active');
+
+            if (!state.isPlaying) return;
+
+            const isMod = e.ctrlKey || e.metaKey;
+
+            // 支援文書軟體標準復原快捷鍵：Ctrl + Z / Cmd + Z
+            if (isMod && k === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                undoLastStep();
+                return;
+            }
+
+            if (isMod && ['c', 'v'].includes(k)) {
+                sfx.playKey();
+            }
+
+            // 圖片題快捷鍵處理
+            if (state.currentQuestion?.category === 'image' && isMod) {
+                if (k === 'c') {
+                    e.preventDefault();
+                    performImageCopy();
+                } else if (k === 'v') {
+                    e.preventDefault();
+                    handleImagePaste();
+                }
+            }
+
+            // 第 4 種基礎鍵盤題：Ctrl + Space 中英文切換偵測（支援標準瀏覽器與 Chromebook IME 鍵碼）
+            if (state.currentQuestion?.category === 'basic' && state.currentQuestion?.data?.subType === 'ime') {
+                if ((e.ctrlKey && (e.code === 'Space' || e.key === ' ' || e.key === 'Unidentified')) ||
+                    e.key === 'ZenkakuHankaku' || e.key === 'HangulMode' || e.key === 'Lang1' || e.key === 'Lang2') {
+                    e.preventDefault();
+                    completeImeQuestion();
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const k = e.key.toLowerCase();
+            if (e.key === 'Control' || e.key === 'Meta') {
+                el.keyMod.classList.remove('active');
+                el.keyCtrlIme.classList.remove('active');
+            }
+            if (k === 'c') el.keyC.classList.remove('active');
+            if (k === 'v') el.keyV.classList.remove('active');
+            if (e.key === 'Enter') el.keyEnter.classList.remove('active');
+            if (e.key === 'Backspace') el.keyBackspace.classList.remove('active');
+            if (e.key === 'Shift') el.keyShift.classList.remove('active');
+            if (e.code === 'Space' || e.key === ' ') el.keySpace.classList.remove('active');
+            if (/^[a-zA-Z]$/.test(e.key)) el.keyAlpha.classList.remove('active');
+        });
+
+        window.addEventListener('blur', () => {
+            [
+                el.keyMod, el.keyC, el.keyV,
+                el.keyEnter, el.keyBackspace, el.keyShift, el.keyAlpha,
+                el.keyCtrlIme, el.keySpace
+            ].forEach(btn => btn.classList.remove('active'));
+        });
+
+        // 啟動時自動偵測作業系統
+        window.addEventListener('DOMContentLoaded', () => {
+            detectOS();
+        });
+    </script>
+</body>
+</html>
